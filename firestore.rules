@@ -1,0 +1,21 @@
+// Firestore Rules template. Replace YOUR_ADMIN_UID with the UID of your admin user
+// from Firebase Console > Authentication > Users, then publish in Firestore > Rules.
+// Public website visitors may read the published site content. Only this UID may write it.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == 'YOUR_ADMIN_UID';
+    }
+
+    match /siteContent/{document} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Deny access to every other document unless explicitly allowed above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
