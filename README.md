@@ -1,24 +1,41 @@
 # NightForge Studio
 
-Статичен сайт за GitHub Pages с Firebase-базиран админ панел. Няма нужда от build стъпка.
+Модерна статична версия за GitHub Pages с премиум public interface и dashboard-style Firebase админ панел.
 
-## Пускане на GitHub Pages
+## Страници
 
-1. Отвори **Settings → Pages** в GitHub репото.
-2. Избери **Deploy from a branch**, клон `main`, папка `/ (root)`, и натисни **Save**.
-3. Ако предпочиташ GitHub Actions, можеш да добавиш workflow за публикуване на статичните файлове.
+- `/` — модерният публичен уебсайт
+- `/admin/` — админ панелът с чист URL без `.html`
+- `/admin.html` остава само като redirect към `/admin/`
 
-## Firebase настройка на админ панела
+## Firebase setup
 
-1. Създай проект във [Firebase Console](https://console.firebase.google.com/) и добави **Web app**.
-2. В **Authentication → Sign-in method** включи **Email/Password**; после в **Users** създай акаунт за администратора. Не добавяй публична регистрация към панела.
-3. Създай **Cloud Firestore** database.
-4. Копирай `apiKey`, `authDomain`, `projectId` и `appId` от **Project settings → Your apps** в `firebase-config.js`. Тези web-конфигурационни стойности са публични за браузъра; **никога не слагай service-account private key, парола или secret token в сайта**.
-5. В **Authentication → Users** отвори администраторския акаунт, копирай неговия **UID**, замени `YOUR_ADMIN_UID` във `firestore.rules` и публикувай правилата от **Firestore Database → Rules**.
-6. Отвори `/admin.html` на публикувания сайт и влез с Firebase потребителя. Панелът управлява заглавието, описанието, имейла и услугите. Запазените данни са в `siteContent/main`.
+1. Създай Firebase Web app.
+2. Включи Authentication → Email/Password.
+3. Създай администраторски потребител.
+4. Създай Cloud Firestore database.
+5. Попълни public web стойностите в `firebase-config.js`.
+6. В Firestore Rules постави само правилата по-долу, заменяйки UID-то.
 
-Правилата позволяват публично четене само на съдържанието на сайта, но запис — само на зададения администраторски UID. Не използвай отворени правила като `allow read, write: if true`. Ако промениш `firebase-config.js`, commit-ни файла в репото (там са само публични web app настройки) и публикувай сайта отново.
+```rules
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /siteContent/{document=**} {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && request.auth.uid == 'YOUR_ADMIN_UID';
+    }
 
-## Важно
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+```
 
-Админ панелът не може да променя файловете на GitHub сайта директно; той записва съдържанието във Firestore. За да отразяват редакциите си заглавието, описание и услугите на публичния сайт, трябва да се добави и публично зареждане на Firestore съдържанието към `index.html` (текущата начална страница показва вградения примерен текст). Не въвеждай пароли или ключове в публични issue/чатове.
+## Публикуване в GitHub Pages
+
+Settings → Pages → Deploy from a branch → `main` → `/ (root)`.
+
+Чистият URL `/admin/` работи, защото GitHub Pages обслужва `admin/index.html` автоматично. Firebase конфигурацията е public web configuration и не може да съдържа service-account private keys.
